@@ -1,0 +1,87 @@
+integration_resource_requirement "workflow" {
+  id = "workflow"
+  type = "protocol/http"
+  description = "Durst Workflow API endpoint."
+}
+
+integration_document "this" {
+  integrationId = "com.wearecococo.durst-workflow"
+  version = "0.1.0"
+  sdkVersion = "2.0"
+  description = "Push CoCoCo orders into Durst Workflow."
+  timeoutMs = 60000
+  resources = [integration_resource_requirement.workflow]
+  dataContainerSchemas = [
+    integration_data_container_schema.token_state,
+    integration_data_container_schema.substrate_links,
+    integration_data_container_schema.customer_sent,
+    integration_data_container_schema.order_sent,
+    integration_data_container_schema.push_state,
+    integration_data_container_schema.recovery_state,
+    integration_data_container_schema.create_pending,
+  ]
+  policy = {
+    statements = [{
+      effect = "ALLOW"
+      actions = [
+        "customer:read", "contact:read", "address:read",
+        "order:read", "order:list", "job:read",
+        "component:read", "componentArtworkFile:read",
+        "substrate:read", "substrate:list", "substrate:write",
+        "device:read", "device:execute",
+      ]
+      resources = ["*"]
+    }]
+  }
+  configurationSchema = {
+    type = "object"
+    additionalProperties = false
+    # The password is an instance secret, set after installation, so it cannot
+    # be required of the configuration document itself.
+    required = ["username", "startFrom"]
+    properties = {
+      username = { type = "string", title = "Durst Workflow API username", minLength = 1 }
+      password = { type = "string", title = "Durst Workflow API password", minLength = 1, writeOnly = true, format = "password" }
+      mapping = {
+        type = "string"
+        title = "Mapping overrides (JSON)"
+        description = "JSON object merged over the built-in default mapping. Empty for the defaults."
+        default = ""
+      }
+      schedulePush = { type = "boolean", title = "Push orders into Durst Workflow on a schedule", default = false }
+      startFrom = { type = "string", title = "Only push orders from this date (YYYY-MM-DD)", pattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+    }
+  }
+  actor = {
+    libraries = [
+      integration_library.sync,
+      integration_library.source,
+      integration_library.http,
+      integration_library.v1,
+      integration_library.v2,
+      integration_library.substrates,
+      integration_library.frontend,
+      integration_library.mapping,
+      integration_library.push,
+      integration_library.recovery,
+      integration_library.orders,
+      integration_library.handlers,
+    ]
+    actions = [
+      integration_action.preview_order,
+      integration_action.push_order,
+      integration_action.push_orders,
+      integration_action.sync_substrates,
+      integration_action.create_production_jobs,
+      integration_action.dump_endpoint,
+      integration_action.sync_status,
+      integration_action.rebuild_state,
+    ]
+    timers = [integration_timer.push_orders]
+  }
+}
+
+output "document" {
+  type = "model<integration_document>"
+  value = integration_document.this
+}

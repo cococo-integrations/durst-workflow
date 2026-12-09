@@ -1,0 +1,7 @@
+format = 1
+
+[plugins.durst-workflow]
+name = "Durst Workflow"
+path = "plugins/durst-workflow"
+entry = "plugin.lua"
+capabilities = ["graphql"]

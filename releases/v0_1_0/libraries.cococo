@@ -1,0 +1,71 @@
+integration_library "sync" {
+  name = "sync"
+  source = file("lua/libraries/sync.lua")
+  source.test = file("tests/sync.test.lua")
+}
+
+integration_library "http" {
+  name = "http"
+  source = file("lua/libraries/http.lua")
+  source.test = file("tests/http.test.lua")
+}
+
+integration_library "v1" {
+  name = "v1"
+  source = file("lua/libraries/v1.lua")
+  source.test = file("tests/v1.test.lua")
+}
+
+integration_library "v2" {
+  name = "v2"
+  source = file("lua/libraries/v2.lua")
+  source.test = file("tests/v2.test.lua")
+}
+
+integration_library "frontend" {
+  name = "frontend"
+  source = file("lua/libraries/frontend.lua")
+  source.test = file("tests/frontend.test.lua")
+}
+
+integration_library "mapping" {
+  name = "mapping"
+  source = file("lua/libraries/mapping.lua")
+  source.test = file("tests/mapping.test.lua")
+}
+
+integration_library "source" {
+  name = "source"
+  source = file("lua/libraries/source.lua")
+  source.test = file("tests/source.test.lua")
+}
+
+integration_library "substrates" {
+  name = "substrates"
+  source = file("lua/libraries/substrates.lua")
+  source.test = file("tests/substrates.test.lua")
+}
+
+integration_library "push" {
+  name = "push"
+  source = file("lua/libraries/push.lua")
+  source.test = file("tests/push.test.lua")
+}
+
+integration_library "recovery" {
+  name = "recovery"
+  source = file("lua/libraries/recovery.lua")
+  source.test = file("tests/recovery.test.lua")
+}
+
+integration_library "orders" {
+  name = "orders"
+  source = file("lua/libraries/orders.lua")
+  source.test = file("tests/orders.test.lua")
+}
+
+integration_library "handlers" {
+  name = "handlers"
+  source = file("lua/libraries/handlers.lua")
+  source.test = file("tests/handlers.test.lua")
+}

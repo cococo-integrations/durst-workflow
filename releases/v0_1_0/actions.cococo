@@ -1,0 +1,109 @@
+# Actions run by hand, whatever the schedule setting.
+
+integration_action "preview_order" {
+  name        = "preview_order"
+  label       = "Preview an order"
+  description = "Build and validate one order's Workflow bodies without sending anything. Reports what would be created or updated."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+    required             = ["order"]
+    properties = {
+      order = { type = "string", minLength = 1, description = "CoCoCo order id or order number." }
+    }
+  }
+  source = file("lua/actions/preview_order.lua")
+}
+
+integration_action "push_order" {
+  name        = "push_order"
+  label       = "Push one order"
+  description = "Push one order into Durst Workflow now, whether or not scheduling is on."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+    required             = ["order"]
+    properties = {
+      order = { type = "string", minLength = 1, description = "CoCoCo order id or order number." }
+    }
+  }
+  source = file("lua/actions/push_order.lua")
+}
+
+integration_action "push_orders" {
+  name        = "push_orders"
+  label       = "Push orders"
+  description = "Push orders from the sweep's stored place now, page after page until the run budget is spent or the sweep wraps."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+    properties = {
+      batch = { type = "number", description = "A smaller page size than the sweep's own (25). The run still reads pages until its budget is spent." }
+    }
+  }
+  source = file("lua/actions/push_orders.lua")
+}
+
+integration_action "sync_substrates" {
+  name        = "sync_substrates"
+  label       = "Sync substrates"
+  description = "Read Workflow substrates and link or create the matching CoCoCo substrates, now. Returns more and page when the run budget stopped it with pages left."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+  }
+  source = file("lua/actions/sync_substrates.lua")
+}
+
+integration_action "create_production_jobs" {
+  name        = "create_production_jobs"
+  label       = "Create production jobs"
+  description = "Ask Workflow to create the production jobs of an order already sent to it."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+    required             = ["order"]
+    properties = {
+      order = { type = "string", minLength = 1, description = "CoCoCo order id or order number." }
+    }
+  }
+  source = file("lua/actions/create_production_jobs.lua")
+}
+
+integration_action "dump_endpoint" {
+  name        = "dump_endpoint"
+  label       = "Dump a Workflow endpoint"
+  description = "GET a Workflow v1 or v2 API path (not the frontend API) and return the response, with lists cut to their first 20 items. For inspecting what Workflow returns."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+    required             = ["path"]
+    properties = {
+      path = { type = "string", minLength = 1, description = "A path under /api/v1/ or /api/v2/." }
+      query = { type = "object", description = "Query parameters." }
+    }
+  }
+  source = file("lua/actions/dump_endpoint.lua")
+}
+
+integration_action "sync_status" {
+  name        = "sync_status"
+  label       = "Sync status"
+  description = "Show where the order sweep is (cursor, cycle) and how many substrates are linked. Does not call Workflow."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+  }
+  source = file("lua/actions/sync_status.lua")
+}
+
+integration_action "rebuild_state" {
+  name        = "rebuild_state"
+  label       = "Rebuild push state"
+  description = "Reconstruct what was sent from Durst Workflow after the module's state was lost, so the next push updates records instead of duplicating them. Skips orders and customers that already have state, and retries customers blocked earlier. Fetches every Workflow order in one call; stops at the run budget (run it again to continue)."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+  }
+  source = file("lua/actions/rebuild_state.lua")
+}

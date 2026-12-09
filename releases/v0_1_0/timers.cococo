@@ -1,0 +1,8 @@
+# The timer fires on schedule but only pushes when the instance configuration
+# sets schedulePush.
+
+integration_timer "push_orders" {
+  name     = "push_orders"
+  schedule = { every = "5m" }
+  source   = file("lua/timers/push_orders.lua")
+}

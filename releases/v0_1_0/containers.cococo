@@ -1,0 +1,146 @@
+integration_data_container_schema "token_state" {
+  name        = "token_state"
+  description = "The Durst Workflow session token (key token), kept so each run does not log in again."
+  schema = {
+    type                 = "object"
+    additionalProperties = false
+    properties = {
+      token = { type = "string", description = "The X-Auth-Token returned by POST /api/v2/login." }
+    }
+  }
+}
+
+integration_data_container_schema "substrate_links" {
+  name        = "substrate_links"
+  description = "Which CoCoCo substrate each Durst Workflow substrate is linked to."
+  schema = {
+    type                 = "object"
+    additionalProperties = false
+    properties = {
+      links = {
+        type                 = "object"
+        description          = "Workflow substrate id (as text) to its CoCoCo link."
+        additionalProperties = {
+          type                 = "object"
+          additionalProperties = false
+          required             = ["id", "owned", "fingerprint"]
+          properties = {
+            id          = { type = "string", description = "The CoCoCo substrate id." }
+            owned       = { type = "boolean", description = "True when this sync created the substrate and may update it." }
+            fingerprint = { type = "string", description = "Checksum of the Workflow fields last written." }
+          }
+        }
+      }
+      page = { type = "integer", description = "The next Workflow page to read; absent when a pass finished." }
+    }
+  }
+}
+
+integration_data_container_schema "customer_sent" {
+  name        = "customer_sent"
+  description = "A CoCoCo customer sent to Durst Workflow as a company (key customer:<cocoId>)."
+  schema = {
+    type                 = "object"
+    additionalProperties = false
+    required             = ["id", "fingerprint"]
+    properties = {
+      id          = { type = "integer", description = "The Workflow company id." }
+      fingerprint = { type = "string", description = "Checksum of the company body last sent." }
+      contacts = {
+        type                 = "object"
+        description          = "CoCoCo contact id to Workflow contact id."
+        additionalProperties = { type = "integer" }
+      }
+      addresses = {
+        type                 = "object"
+        description          = "CoCoCo address id to Workflow address id."
+        additionalProperties = { type = "integer" }
+      }
+    }
+  }
+}
+
+integration_data_container_schema "order_sent" {
+  name        = "order_sent"
+  description = "A CoCoCo order sent to Durst Workflow as a print order (key order:<cocoId>)."
+  schema = {
+    type                 = "object"
+    additionalProperties = false
+    required             = ["id", "fingerprint"]
+    properties = {
+      id          = { type = "integer", description = "The Workflow print order id." }
+      fingerprint = { type = "string", description = "<order fields checksum>/<whole order checksum> of what was last sent." }
+      cancelled   = { type = "boolean", description = "True once the cancellation was marked in Workflow." }
+      items = {
+        type        = "object"
+        description = "CoCoCo job id to its Workflow print order item."
+        additionalProperties = {
+          type                 = "object"
+          additionalProperties = false
+          required             = ["id", "fingerprint"]
+          properties = {
+            id          = { type = "integer", description = "The Workflow print order item id." }
+            fingerprint = { type = "string", description = "Checksum of the item body last sent." }
+          }
+        }
+      }
+      motifs = {
+        type        = "object"
+        description = "CoCoCo artwork file id (or <fileId>@<motifId> for a motif kept after its file changed) to its Workflow motif."
+        additionalProperties = {
+          type                 = "object"
+          additionalProperties = false
+          required             = ["id", "item", "fingerprint", "retired"]
+          properties = {
+            id          = { type = "integer", description = "The Workflow motif id." }
+            item        = { type = "string", description = "The CoCoCo job id of the motif's item." }
+            fingerprint = { type = "string", description = "Checksum of the motif body last sent." }
+            retired     = { type = "boolean", description = "True once marked replaced in Workflow." }
+          }
+        }
+      }
+    }
+  }
+}
+
+integration_data_container_schema "push_state" {
+  name        = "push_state"
+  description = "Where the order sweep has got to (key push)."
+  schema = {
+    type                 = "object"
+    additionalProperties = false
+    properties = {
+      cursor = { type = "string", description = "The list cursor after the last order finished; absent when a pass finished." }
+      cycle  = { type = "integer", description = "How many full passes over the orders have completed." }
+    }
+  }
+}
+
+integration_data_container_schema "recovery_state" {
+  name        = "recovery_state"
+  description = "Customers a state rebuild could not match in Workflow, or whose company create was interrupted (key recovery); push will not create them."
+  schema = {
+    type                 = "object"
+    additionalProperties = false
+    properties = {
+      blocked = {
+        type                 = "object"
+        description          = "CoCoCo customer id to true."
+        additionalProperties = { type = "boolean" }
+      }
+    }
+  }
+}
+
+integration_data_container_schema "create_pending" {
+  name        = "create_pending"
+  description = "A Workflow create in flight (key pending:order:<cocoId> or pending:customer:<cocoId>), cleared once its state is saved. Found later, the create may have reached Workflow: the order is adopted by externalId, the customer blocked until rebuild_state."
+  schema = {
+    type                 = "object"
+    additionalProperties = false
+    required             = ["kind"]
+    properties = {
+      kind = { type = "string", enum = ["order", "customer"], description = "What was being created." }
+    }
+  }
+}

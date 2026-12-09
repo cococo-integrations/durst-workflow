@@ -1,0 +1,135 @@
+# Every release label ever published, oldest first. Installed stacks record
+# this history, so labels are never removed or reordered; only the newest
+# releases are declared below. New installations start at default_baseline.
+history {
+  releases = ["0.1.0"]
+  default_baseline = "0.1.0"
+}
+
+input "workflow_url" {
+  type = "string"
+  description = "Base URL of the Durst Workflow server, including /pms (for example https://workflow.example.com/pms), as reached by the platform. Request paths are appended to it."
+}
+
+input "network_name" {
+  type = "string"
+  description = "Name of the network that groups the Durst Workflow device."
+  default = "Durst Workflow"
+}
+
+input "device_identifier" {
+  type = "string"
+  description = "Unique identifier of the Durst Workflow API device. Changing it replaces the device."
+  default = "durst-workflow-api"
+}
+
+input "username" {
+  type = "string"
+  description = "Durst Workflow API username. The password is a secret set on the instance after creation."
+}
+
+input "bot_email" {
+  type = "string"
+  description = "Email for the service account the integration runs as."
+}
+
+input "instance_name" {
+  type = "string"
+  description = "Name of the installed integration instance."
+  default = "Durst Workflow"
+}
+
+input "schedule_push" {
+  type = "bool"
+  description = "Push orders into Durst Workflow on a schedule."
+  default = false
+}
+
+input "start_from" {
+  type = "string"
+  description = "Only orders from this date onward (YYYY-MM-DD) are pushed."
+}
+
+input "mapping" {
+  type = "string"
+  description = "JSON object of mapping overrides, merged over the built-in defaults. Empty for the defaults. See the README."
+  default = ""
+}
+
+network "workflow" {
+  name = input.network_name
+  description = "Durst Workflow connectivity."
+}
+
+# Credentials are not held here: the integration instance's configuration
+# supplies the username and password to every request.
+device "workflow_api" {
+  identifier   = input.device_identifier
+  name         = "Durst Workflow API"
+  deviceType   = "PREPRESS"
+  manufacturer = "Durst"
+  networkId    = network.workflow.id
+  isActive     = true
+
+  outboundProtocols = [{
+    kind     = "HTTP"
+    label    = "Durst Workflow API"
+    url      = input.workflow_url
+    authMode = "NONE"
+  }]
+}
+
+# The account the integration runs as, and what it may touch in Cococo.
+service_account "workflow" {
+  email = input.bot_email
+  name  = "Durst Workflow integration"
+}
+
+iam_policy "workflow" {
+  name        = "Durst Workflow integration"
+  description = "Permissions for pushing orders into Durst Workflow."
+  document = {
+    version = "1"
+    statements = [{ effect = "ALLOW", actions = [
+      "customer:read", "contact:read", "address:read",
+      "order:read", "order:list", "job:read",
+      "component:read", "componentArtworkFile:read",
+      "substrate:read", "substrate:list", "substrate:write",
+      "device:read"
+    ], resources = ["*"] }]
+  }
+}
+
+iam_policy_attachment "workflow" {
+  userId   = service_account.workflow.id
+  policyId = iam_policy.workflow.id
+}
+
+integration "durst_workflow" {
+  integrationId = "com.wearecococo.durst-workflow"
+  publishedVersionId = integration_definition.v0_1_0.id
+}
+
+# Releases, oldest first. Published content is frozen: change a release by
+# adding a new one, appending its label to history.releases above, and
+# pointing publishedVersionId and the instance's definitionId at it.
+module "v0_1_0" { source = "./releases/v0_1_0" }
+integration_definition "v0_1_0" {
+  history { release = "0.1.0" }
+  sourceXML = xmlencode(module.v0_1_0.document)
+}
+
+# The installed instance, on the published release. The Workflow password is a
+# secret: set it on the instance after creation, never in configuration.
+integration_instance "workflow" {
+  name         = input.instance_name
+  definitionId = integration_definition.v0_1_0.id
+  botUserId    = service_account.workflow.id
+  bindings     = "{\"workflow\":\"${device.workflow_api.id}\"}"
+  config = jsonencode({
+    username     = input.username
+    schedulePush = input.schedule_push
+    startFrom    = input.start_from
+    mapping      = input.mapping
+  })
+}
